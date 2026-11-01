@@ -8,13 +8,44 @@ function saveCopy() {
 
 let sections = ["Produce", "Dairy & Egg", "Meat", "Snacks", "Frozen", "Candy", "Home needs", "clothes", "Other"]
 
-function saveItems() {
+// True while an item name is being edited, so a refresh doesn't close the edit box
+let editing = false;
+
+// Get the latest list from the server (it has every device's changes)
+function loadItems() {
+  return fetch(API)
+    .then(res => res.json())
+    .then(function (data) {
+      if (!Array.isArray(data)) return;
+      items = data;
+      saveCopy();
+      if (!editing) renderItems();
+    })
+    .catch(function () {
+      // Offline or server asleep: keep showing the saved copy
+    });
+}
+
+// Send a change to the server, then reload so we see other devices' changes too
+function sendChange(url, method, body) {
   saveCopy();
-  fetch(API, {
-    method: "PUT",
+  renderItems();
+  return fetch(url, {
+    method: method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(items)
-  });
+    body: body ? JSON.stringify(body) : undefined
+  })
+    .catch(function () {
+      alert("Could not reach the server. Please try again.");
+    })
+    .then(loadItems);
+}
+
+// Change one item only (never the whole list)
+function updateItem(item, changes) {
+  Object.assign(item, changes);
+  if (!item.id) return loadItems();
+  return sendChange(API + "/" + item.id, "PATCH", changes);
 }
 
 let head = document.createElement("h1");
@@ -106,17 +137,18 @@ function renderItems() {
 
         nameSpan.replaceWith(editInput);
         editInput.focus();
+        editing = true;
 
         function saveEdit() {
+          if (!editing) return;
+          editing = false;
           let newName = editInput.value.trim();
-          if (newName === "") {
+          if (newName === "" || newName === item.task) {
             renderItems();
             return;
           }
 
-          item.task = newName;
-          saveItems();
-          renderItems();
+          updateItem(item, { task: newName });
         }
 
         editInput.addEventListener("keydown", function (event) {
@@ -149,9 +181,7 @@ function renderItems() {
       plusBtn.value = "+";
 
       plusBtn.addEventListener("click", function () {
-        item.qty = item.qty + 1;
-        saveItems();
-        renderItems();
+        updateItem(item, { qty: item.qty + 1 });
       });
 
       let minusBtn = document.createElement("input");
@@ -161,15 +191,11 @@ function renderItems() {
 
       minusBtn.addEventListener("click", function () {
         if (item.qty <= 1) return;
-        item.qty = item.qty - 1;
-        saveItems();
-        renderItems();
+        updateItem(item, { qty: item.qty - 1 });
       });
 
       checkBtn.addEventListener("click", function () {
-        item.done = !item.done;
-        saveItems();
-        renderItems();
+        updateItem(item, { done: !item.done });
       });
 
       let deleteBtn = document.createElement("input");
@@ -182,8 +208,8 @@ function renderItems() {
 
         items.splice(index, 1);
 
-        saveItems();
-        renderItems();
+        if (!item.id) return loadItems();
+        sendChange(API + "/" + item.id, "DELETE");
       });
 
       list.append(li);
@@ -211,13 +237,12 @@ function renderItems() {
 
 renderItems();
 
-fetch(API)
-  .then(res => res.json())
-  .then(function (data) {
-    items = data;
-    saveCopy();
-    renderItems();
-  })
+// Load now, then keep the list fresh so items added on other devices show up
+let firstLoad = loadItems();
+setInterval(loadItems, 10000);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) loadItems();
+});
 
 function addItem() {
   let text = itemsInput.value.trim();
@@ -232,11 +257,11 @@ function addItem() {
     .then(function (res) {
       if (!res.ok) {
         alert("error: Item already exist");
-        return;
       }
-      items.push(newItem);
-      saveCopy();
-      renderItems();
+      return loadItems();
+    })
+    .catch(function () {
+      alert("Could not reach the server. Please try again.");
     });
 
   itemsInput.value = "";
@@ -253,8 +278,7 @@ listSection.append(resetBtn);
 
 resetBtn.addEventListener("click", function () {
   items = [];
-  saveItems();
-  renderItems();
+  sendChange(API, "DELETE");
 });
 
 let clearBtn = document.createElement("input");
@@ -267,8 +291,7 @@ clearBtn.addEventListener("click", function () {
   items = items.filter(function (item) {
     return !item.done;
   });
-  saveItems();
-  renderItems();
+  sendChange(API + "/checked", "DELETE");
 });
 
 shareBtn.addEventListener("click", function () {
@@ -286,18 +309,24 @@ let dataParam = params.get("data");
 if (dataParam) {
   let decoded = decodeURIComponent(dataParam);
   let restoredItems = JSON.parse(decoded);
-
-  for (let shared of restoredItems) {
-    let alreadyHave = items.some(function (item) {
-      return item.task === shared.task;
-    });
-
-    if (!alreadyHave) {
-      items.push(shared);
-    }
-  }
-
-  saveItems();
-  renderItems();
   history.replaceState(null, "", window.location.pathname);
+
+  // Wait for the server list first, then add only the shared items we don't have
+  firstLoad.then(function () {
+    let adds = [];
+    for (let shared of restoredItems) {
+      let alreadyHave = items.some(function (item) {
+        return item.task === shared.task;
+      });
+
+      if (!alreadyHave) {
+        adds.push(fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(shared)
+        }));
+      }
+    }
+    return Promise.all(adds).then(loadItems);
+  });
 }
