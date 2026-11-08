@@ -31,6 +31,7 @@ function sendChange(url, method, body) {
   saveCopy();
   renderItems();
   return fetch(url, {
+    keepalive: true,
     method: method,
     headers: { "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined
