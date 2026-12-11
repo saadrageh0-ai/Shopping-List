@@ -18,6 +18,7 @@ function loadItems() {
     .then(function (data) {
       if (!Array.isArray(data)) return;
       items = data;
+      loading.hidden = true;
       saveCopy();
       if (!editing) renderItems();
     })
@@ -65,6 +66,11 @@ listSection.append(list);
 let counter = document.createElement("p");
 counter.className = "counter";
 listSection.append(counter);
+
+let loading = document.createElement("p");
+loading.className = "counter";
+loading.textContent = "جاري تحميل القائمة…";
+listSection.append(loading);
 
 let itemsInput = document.createElement("input");
 itemsInput.className = "items-input";
