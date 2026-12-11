@@ -165,7 +165,6 @@ input[type="button"]:hover {
 }
 
 /* ⬇️ Share / Reset / Clear at the bottom, side by side */
-.share-btn,
 .reset-btn,
 .clear-btn {
     flex: 1;
@@ -226,7 +225,6 @@ input[type="button"]:hover {
         font-size: 0.8rem;
     }
 
-    .share-btn,
     .reset-btn,
     .clear-btn {
         flex: 1 1 100%;

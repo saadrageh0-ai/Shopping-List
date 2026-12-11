@@ -84,11 +84,6 @@ addBtn.type = "button";
 addBtn.value = "Add";
 listSection.append(addBtn);
 
-let shareBtn = document.createElement("input");
-shareBtn.className = "share-btn";
-shareBtn.type = "button";
-shareBtn.value = "Share";
-listSection.append(shareBtn);
 
 let sectionSelect = document.createElement("select");
 sectionSelect.className = "section-select";
@@ -239,7 +234,7 @@ function renderItems() {
 renderItems();
 
 // Load now, then keep the list fresh so items added on other devices show up
-let firstLoad = loadItems();
+loadItems();
 setInterval(loadItems, 10000);
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden) loadItems();
@@ -295,39 +290,4 @@ clearBtn.addEventListener("click", function () {
   sendChange(API + "/checked", "DELETE");
 });
 
-shareBtn.addEventListener("click", function () {
-  let itemString = JSON.stringify(items);
-  let encoded = encodeURIComponent(itemString);
-  let shareUrl = window.location.origin + window.location.pathname + "?data=" + encoded;
-  navigator.clipboard.writeText(shareUrl).then(function () {
-    alert("Link copied! You can now paste it anywhere.");
-  });
-});
-
-let params = new URLSearchParams(window.location.search);
-let dataParam = params.get("data");
-
-if (dataParam) {
-  let decoded = decodeURIComponent(dataParam);
-  let restoredItems = JSON.parse(decoded);
-  history.replaceState(null, "", window.location.pathname);
-
-  // Wait for the server list first, then add only the shared items we don't have
-  firstLoad.then(function () {
-    let adds = [];
-    for (let shared of restoredItems) {
-      let alreadyHave = items.some(function (item) {
-        return item.task === shared.task;
-      });
-
-      if (!alreadyHave) {
-        adds.push(fetch(API, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(shared)
-        }));
-      }
-    }
-    return Promise.all(adds).then(loadItems);
-  });
-}
+loadItems();
