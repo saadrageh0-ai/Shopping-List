@@ -262,3 +262,9 @@ input.reset-btn {
         /* dropdown gets its own line */
     }
 }
+
+/* 📱 iPhone: keep content away from the top and bottom bars */
+body {
+    padding-top: calc(16px + env(safe-area-inset-top));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
