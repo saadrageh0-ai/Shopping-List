@@ -1,9 +1,10 @@
 :root {
-    --dark: #f1ead8;
-    --light: #0f1e3d;
-    --card: #182a50;
-    --accent: #d4af37;
-    --danger: #9b2c2c;
+    --dark: #1f2937;
+    --light: #f8fafc;
+    --card: #ffffff;
+    --accent: #1e3a8a;
+    --danger: #ede4e4;
+    --danger-text: #8b2c2c;
 }
 
 /* 🖼️ PAGE */
@@ -157,7 +158,7 @@ input[type="button"]:hover {
 input.delete-btn,
 input.reset-btn {
     background: var(--danger);
-    color: var(--dark);
+    color: var(--danger-text);
 
 }
 
