@@ -135,7 +135,7 @@ input[type="button"] {
     border: none;
     border-radius: 8px;
     background: var(--accent);
-    color: white;
+    color: var(--light);
     cursor: pointer;
 }
 
@@ -154,9 +154,11 @@ input[type="button"]:hover {
 }
 
 /* 🗑️ dangerous buttons */
-.delete-btn,
-.reset-btn {
+input.delete-btn,
+input.reset-btn {
     background: var(--danger);
+    color: var(--dark);
+
 }
 
 .delete-btn {
